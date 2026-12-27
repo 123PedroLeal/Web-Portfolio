@@ -5,12 +5,13 @@ const catalog=[
  ['Yerba','500 g',2100,24,'yerbas?'],['Azúcar','1 kg',1100,12,'azucar'],['Harina','1 kg',900,12,'harinas?'],
  ['Fideos','500 g',1050,18,'fideos?'],['Café','250 g',3900,9,'cafes?'],['Agua','500 ml',800,36,'aguas?'],['Galletitas','100 g',750,12,'galletitas?']
 ];
-const example='8 leches, 3 arroz y 2 aceites';
+const example='8 leches de 1 litro\n3 paquetes de arroz de 1 kg\n2 aceites de 900 ml';
 function parse(text){
  const lines=new Map(),errors=[];
  const plain=text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/^(hola[!, ]*|quiero |necesito |me pasas |te pido )+/,'').replace(/[.!?]+$/,'');
  for(const part of plain.split(/[,;\n+]|\by\b/).map(x=>x.trim()).filter(Boolean)){
-  const m=part.match(/^(\d{1,4})\s*(?:x\s*)?([a-z]+)(?:\s+(\d+\s*(?:l|ml|g|kg)))?$/);
+  const cleaned=part.replace(/^(\d+)\s+(?:paquetes?|botellas?|unidades?)\s+de\s+/,'$1 ').replace(/ de (\d)/,' $1').replace(/\blitros?$/,'l').replace(/\bkilos?$/,'kg').replace(/\bgramos?$/,'g');
+  const m=cleaned.match(/^(\d{1,4})\s*(?:x\s*)?([a-z]+)(?:\s+(\d+\s*(?:l|ml|g|kg)))?$/);
   let i=m?catalog.findIndex(p=>new RegExp('^'+p[4]+'$').test(m[2])):-1;
   if(i<0||!Number(m[1])||(m[3]&&m[3].replace(/ /g,'')!==catalog[i][1].toLowerCase().replace(/ /g,'')))errors.push(part);
   else lines.set(i,(lines.get(i)||0)+Number(m[1]));
@@ -68,7 +69,7 @@ function review(){
 }
 function quote(){
  screen('Simulá lo que contesta el cliente. No se envía ningún mensaje.',75);
- const changes=rows.filter(r=>r.n!==r.q).map(r=>catalog[r.i][0]+': '+r.n+' de '+r.q+' solicitadas.');
+ const changes=rows.filter(r=>r.n!==r.q).map(r=>catalog[r.i][0]+': '+r.n+' de '+r.q+' unidades.');
  const message=['Hola. Te puedo ofrecer '+summary()+'.',...changes,'Total '+money(total())+' ARS. ¿Confirmás?'].join('\n');
  chat('Respuesta para copiar',message,true);
  action('Simular confirmación',finish,true);action('Ajustar',review);
@@ -86,7 +87,7 @@ function download(){
 function show(index,run){
  step=index;text=example;rows=parse(text).lines;
  screen(['1 de 5 · El kiosco consulta por tres productos.','2 de 5 · Faltan tres leches. Se cotizan solo cinco.','3 de 5 · El vendedor propone lo disponible.','4 de 5 · El cliente deja el aceite para otro día.','5 de 5 · Solo se preparan los productos confirmados.'][step],20*(step+1));
- if(step===0){chat('Kiosco · 09:14','¡Hola! ¿Me cotizás esta lista?');chat('Lista de reposición','8 leches de 1 litro\n3 paquetes de arroz de 1 kg\n2 aceites de 900 ml');add(scene,'div','Revisá el stock antes de responder. ¿Qué pasa si faltan tres leches?','tip')}if(step===1)chat('Kiosco · 09:14','¡Hola! ¿Me cotizás '+example+'?');
+ if(step===0){chat('Kiosco · 09:14','¡Hola! ¿Me cotizás esta lista?');chat('Lista de reposición',example);add(scene,'div','Revisá el stock antes de responder. ¿Qué pasa si faltan tres leches?','tip')}if(step===1)chat('Kiosco · 09:14','8 leches, 3 paquetes de arroz y 2 aceites');
  if(step===1)card();
  if(step===2||step===3)chat('Ventas · 09:15','Me quedan 5 leches. Con los 3 paquetes de arroz y los 2 aceites serían '+money(total())+'. ¿Te sirve?',true);
  if(step>=3)chat('Kiosco · 09:16','Dale, mandame las 5 leches y los 3 de arroz. El aceite lo dejo para otro día.');
