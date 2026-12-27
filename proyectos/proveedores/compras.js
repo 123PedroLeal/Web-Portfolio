@@ -73,6 +73,7 @@ function matrix(){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeffNecesidad (kg);'+num(need)+'\r\n'+body],{type:'text/csv;charset=utf-8'}));link.download='comparacion-arroz.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
  }
 }
+ const units=n=>num(Math.abs(n))+(Math.abs(n)===1?' unidad':' unidades');
 function check(){
  const i=+$('supplier').value,[u,g,p]=offers[i],order=u*rows[i].packs;
  if($('docs').querySelector(':invalid'))return null;
@@ -83,7 +84,7 @@ function receipt(){
  const v=check(),box=$('note');box.className='alert';
  if(!v){box.textContent='Ingresá cantidades enteras entre 0 y 10.000.000 y un precio por bulto válido.';return}
  const {d,amount,g}=v,notes=[];
- const units=n=>num(Math.abs(n))+(Math.abs(n)===1?' unidad':' unidades');
+
  if(d.pending)notes.push(units(d.pending)+(d.pending>0?(d.pending===1?' pendiente de entrega':' pendientes de entrega'):(d.pending===-1?' recibida de más':' recibidas de más'))+' ('+kg(Math.abs(d.pending)*g/1000)+').');
  if(d.slip)notes.push('El remito indica '+units(d.slip)+' '+(d.slip>0?'más':'menos')+' que el recuento.');
  if(d.qty)notes.push('La factura incluye '+units(d.qty)+' '+(d.qty>0?'más':'menos')+' que las recibidas.');
