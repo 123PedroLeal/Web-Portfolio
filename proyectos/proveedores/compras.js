@@ -25,7 +25,7 @@ h2,h3,p{margin:0}h2{font-size:clamp(32px,4vw,54px);line-height:1.04;letter-spaci
 a{color:var(--blue);font-size:14px}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #f19628;outline-offset:2px}
 .steps{gap:4px;padding:5px;background:#edf1fa;border-radius:14px;margin:26px 0 14px}.steps button{flex:1;background:none;border:none;color:#405272;padding:12px 6px}.steps [aria-pressed=true]{color:var(--blue);background:white;box-shadow:0 2px 6px #17285313}
 #stage{background:linear-gradient(112deg,#0c1839,#1b3276);border-radius:18px;padding:24px;color:white;display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center;min-height:224px}
-#stage p{color:#dbe5ff;margin-top:12px;font-size:15px}#stage .tag{color:#9beddb;display:block;margin-bottom:12px}
+#stage button{color:#14264c}#stage p{color:#dbe5ff;margin-top:12px;font-size:15px}#stage .tag{color:#9beddb;display:block;margin-bottom:12px}
 .bar{margin:10px 0}.bar>div{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:14px}.track{background:#ffffff20;border-radius:10px;height:9px;margin-top:6px;overflow:hidden}.track i{display:block;background:#9baeff;height:100%;border-radius:10px}.track i.win{background:#61e0bb}.doc{background:white;color:#14264c;padding:13px 15px;border-radius:12px}.doc .row{padding:7px 0;border-bottom:1px solid #e1e6f0;font-size:14px}.doc .row:last-child{border:0}
 @media(prefers-reduced-motion:no-preference){.track i{animation:grow .8s both;transform-origin:left}.bar,.doc,.story{animation:enter .42s both}.bar:nth-child(2){animation-delay:.15s}.bar:nth-child(3){animation-delay:.3s}@keyframes grow{from{transform:scaleX(0)}}@keyframes enter{from{opacity:0;transform:translateY(7px)}}}
 .tools{margin:22px 0 14px}.tools label{font-weight:bold}.tools input{width:98px;padding:8px}table{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;border:1px solid #dce3f0;border-radius:14px;overflow:hidden;font-variant-numeric:tabular-nums}th,td{text-align:right;font-size:15px;padding:11px 15px;border-bottom:1px solid #e3e8f2;overflow-wrap:anywhere}th:first-child{text-align:left;width:28%}tbody th{font-weight:500}thead th{background:#eef2fb}tr:last-child>*{border-bottom:0}.best{background:#dff8ef;color:#00634d;font-weight:bold}.cost{font-weight:bold;background:#f3f6ff}.best span{display:block;font-size:11px}
@@ -67,7 +67,7 @@ function matrix(){
  const lines=[['Presentación',offers.map(([u,g])=>u+' × '+num(g)+' g')],['Peso del bulto',rows.map(r=>kg(r.weight))],['Precio del bulto',offers.map(a=>cash(a[2]))],['Precio por kg',rows.map(r=>cash(r.unit)),'unit'],['Bultos a comprar',rows.map(r=>num(r.packs))],['Cantidad adquirida',rows.map(r=>kg(r.got))],['Costo del pedido',rows.map(r=>cash(r.cost)),'cost'],['Excedente',rows.map(r=>kg(r.extra))]];
  $('matrix').innerHTML=lines.map(([label,values,key])=>'<tr class="'+(key==='cost'?'cost':'')+'"><th scope="row">'+label+'</th>'+values.map((v,i)=>key&&best(key).includes(i)?'<td class="best">'+v+'<span>Mínimo</span></td>':'<td>'+v+'</td>').join('')+'</tr>').join('');
  const unit=rows[best('unit')[0]],cheap=rows[best('cost')[0]];
- $('result').textContent='Menor precio por kg: '+winner('unit')+'. Menor desembolso: '+winner('cost')+'. '+(unit.cost>cheap.cost&&best('unit').length===1?'Con '+winner('cost')+' desembolsás '+cash(unit.cost-cheap.cost)+' menos hoy. El excedente de '+winner('unit')+' puede servir para la próxima compra.':'Si hay empate, compará excedentes y condiciones de entrega.');
+ $('result').textContent='Menor precio por kg: '+winner('unit')+'. Menor desembolso: '+winner('cost')+'. '+(unit.cost>cheap.cost&&best('unit').length===1?'Con '+winner('cost')+' desembolsás '+cash(unit.cost-cheap.cost)+' menos hoy. El excedente de '+winner('unit')+' puede servir para la próxima compra.':best('cost').length>1?'Hay empate. Compará excedentes y condiciones de entrega.':best('unit').includes(best('cost')[0])?'La misma oferta gana en ambos criterios.':'Revisá los excedentes antes de elegir.');
  $('csv').onclick=()=>{
  const body=[['Arroz','A','B','C'],...lines.map(([label,v])=>[label,...v])].map(a=>a.join(';')).join('\r\n');
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeffNecesidad (kg);'+num(need)+'\r\n'+body],{type:'text/csv;charset=utf-8'}));link.download='comparacion-arroz.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
@@ -83,9 +83,10 @@ function receipt(){
  const v=check(),box=$('note');box.className='alert';
  if(!v){box.textContent='Ingresá cantidades enteras entre 0 y 10.000.000 y un precio por bulto válido.';return}
  const {d,amount,g}=v,notes=[];
- if(d.pending)notes.push(num(Math.abs(d.pending))+' unidades '+(d.pending>0?'pendientes de entrega':'recibidas de más')+' ('+kg(Math.abs(d.pending)*g/1000)+').');
- if(d.slip)notes.push('El remito indica '+num(Math.abs(d.slip))+' unidades '+(d.slip>0?'más':'menos')+' que el recuento.');
- if(d.qty)notes.push('La factura incluye '+num(Math.abs(d.qty))+' unidades '+(d.qty>0?'más':'menos')+' que las recibidas.');
+ const units=n=>num(Math.abs(n))+(Math.abs(n)===1?' unidad':' unidades');
+ if(d.pending)notes.push(units(d.pending)+(d.pending>0?(d.pending===1?' pendiente de entrega':' pendientes de entrega'):(d.pending===-1?' recibida de más':' recibidas de más'))+' ('+kg(Math.abs(d.pending)*g/1000)+').');
+ if(d.slip)notes.push('El remito indica '+units(d.slip)+' '+(d.slip>0?'más':'menos')+' que el recuento.');
+ if(d.qty)notes.push('La factura incluye '+units(d.qty)+' '+(d.qty>0?'más':'menos')+' que las recibidas.');
  if(d.price)notes.push('El precio facturado difiere en '+cash(Math.abs(d.price))+' por bulto.');
  const ok=!notes.length;
  box.className=ok?'ok':'alert';
@@ -93,7 +94,7 @@ function receipt(){
 }
 function docs(missing){
  const i=+$('supplier').value,[u,g,p]=offers[i],q=u*rows[i].packs;
- $('order').textContent='Orden de compra · '+num(rows[i].packs)+' bulto(s) de '+num(u)+' × '+num(g)+' g. Esperás '+num(q)+' unidades por '+cash(rows[i].cost)+'.';
+ $('order').textContent='Orden de compra · '+num(rows[i].packs)+(rows[i].packs===1?' bulto de ':' bultos de ')+num(u)+' × '+num(g)+' g. Esperás '+units(q)+' por '+cash(rows[i].cost)+'.';
  $('docs').innerHTML=['Remito (unid.)','Recibido (unid.)','Factura (unid.)','ARS por bulto facturado'].map((l,j)=>'<label>'+l+inp([q,q-Number(missing),q,p][j],10000000,l,j===3?1:0)+'</label>').join('');
  receipt()
 }
